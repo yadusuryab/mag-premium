@@ -6,7 +6,6 @@ const ITEMS = [
   "Secure checkout, 100% safe payments",
 ];
 
-// One group = the items repeated twice, wide enough to cover large screens
 const Group = ({ hidden }: { hidden?: boolean }) => (
   <ul aria-hidden={hidden} className="flex shrink-0 items-center">
     {[...ITEMS, ...ITEMS].map((text, i) => (
@@ -28,13 +27,18 @@ export default function MarqueeStrip() {
         @media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
       `}</style>
 
-      <section aria-label="Store highlights" className="w-full select-none overflow-hidden bg-black py-3 text-white">
-        {/* w-max is required: translateX(-50%) must be half of the content width, not the screen width */}
-        <div className="marquee-track flex w-max will-change-transform">
-          <Group />
-          <Group hidden />
-        </div>
-      </section>
+      {/* Outer wrapper clips overflow from the tilt; py gives the rotated band room */}
+      <div className="w-full overflow-hidden py-3">
+        <section
+          aria-label="Store highlights"
+          className="-ml-[5%] w-[110%] -rotate-[1.5deg] select-none overflow-hidden bg-black py-3 text-white"
+        >
+          <div className="marquee-track flex w-max will-change-transform">
+            <Group />
+            <Group hidden />
+          </div>
+        </section>
+      </div>
     </>
   );
 }

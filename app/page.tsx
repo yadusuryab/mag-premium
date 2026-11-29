@@ -11,6 +11,8 @@ import BrandsMarquee from "@/components/sections/brand-marquee";
 import Link from "next/link";
 import { Zap } from "lucide-react";
 import OfferBanner from "@/components/cards/offer-banner";
+import ReviewedBy from "@/components/sections/reviewed-by";
+import ShopFor from "@/components/sections/shop-for";
 
 export default async function Home() {
   const [homeProducts, trendingProducts] = await Promise.all([
@@ -22,18 +24,9 @@ export default async function Home() {
     <div className="flex flex-col">
       {/* 1 ── Hero carousel */}
       <Hero />
-
+<ReviewedBy />
+<ShopFor/>
       {/* 2 ── Scrolling promo ticker */}
-      
-      <BrandsMarquee />
-       {/* ── BOGO Offer Banner ── */}
-    {/* <OfferBanner/> */}
-      <BrandsGrid />
-<MarqueeStrip />
-      {/* 3 ── Category grid */}
-      <CategorySection />
-
-      {/* 4 ── New arrivals product grid */}
       <ProductsSection
         products={homeProducts}
         title="New Arrivals"
@@ -41,8 +34,16 @@ export default async function Home() {
         showViewAll={true}
         deskCols={4}
       />
+      {/* <BrandsMarquee /> */}
+      <MarqueeStrip />
 
-     
+      {/* ── BOGO Offer Banner ── */}
+      {/* <OfferBanner/> */}
+      <BrandsGrid />
+      {/* 3 ── Category grid */}
+      <CategorySection />
+
+      {/* 4 ── New arrivals product grid */}
 
       {/* 5 ── Full-width editorial promo banner */}
       <PromoBanner
@@ -51,7 +52,6 @@ export default async function Home() {
         ctaText="Shop the Collection"
         ctaHref="/products"
         imageUrl="/hero.avif"
-        
       />
 
       {/* 6 ── Trending products grid */}
