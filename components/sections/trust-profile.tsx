@@ -6,14 +6,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   BadgeCheck,
-  Facebook,
   Instagram,
   MessageCircle,
   RefreshCcw,
   ShieldCheck,
   Star,
   Truck,
-  Youtube,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -34,31 +32,32 @@ const BRAND = {
   name: "Mag Shoppy",
   category: "Sneaker (Brand)",
   bio: [
+    "EST. 2021",
     "Premium streetwear, made to fit.",
     "Ships across India in 3–5 days.",
     "Reviewed by top celebrities.",
   ],
   logo: "/logo.png", // falls back to initials if missing
   shopHref: "/products",
-  stats: { orders: 12400, followers: 148200, rating: 4.9 },
+  stats: { orders: 12400, followers: 165400, rating: 4.9 },
 };
 
 // Your brand's social accounts — replace the links, remove any you don't use
-const SOCIALS: { id: string; label: string; href: string; icon: ReactNode }[] = [
-  {
-    id: "ig",
-    label: "Instagram",
-    href: "https://instagram.com/mag.shoppy",
-    icon: <Instagram size={16} />,
-  },
-  {
-    id: "wa",
-    label: "WhatsApp",
-    href: "https://wa.me/910000000000",
-    icon: <MessageCircle size={16} />,
-  },
-  
-];
+const SOCIALS: { id: string; label: string; href: string; icon: ReactNode }[] =
+  [
+    {
+      id: "ig",
+      label: "Instagram",
+      href: "https://instagram.com/mag.shoppy",
+      icon: <Instagram size={16} />,
+    },
+    {
+      id: "wa",
+      label: "WhatsApp",
+      href: "https://wa.me/910000000000",
+      icon: <MessageCircle size={16} />,
+    },
+  ];
 
 const CUSTOMERS: Customer[] = [
   {
@@ -127,6 +126,9 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
+const IG_RING =
+  "bg-[conic-gradient(from_200deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75)]";
+
 function useInView<T extends Element>() {
   const ref = useRef<T>(null);
   const [seen, setSeen] = useState(false);
@@ -169,29 +171,32 @@ function useCountUp(target: number, run: boolean, ms = 1200) {
   return v;
 }
 
+/** Logo inside an Instagram story ring */
 function Logo({ className }: { className?: string }) {
   const [failed, setFailed] = useState(false);
-  if (BRAND.logo && !failed) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={BRAND.logo}
-        alt={`${BRAND.name} logo`}
-        draggable={false}
-        onError={() => setFailed(true)}
-        className={cn("rounded-2xl bg-white object-contain", className)}
-      />
-    );
-  }
   return (
     <span
-      aria-label={`${BRAND.name} logo`}
-      className={cn(
-        "flex items-center justify-center rounded-2xl bg-black font-extrabold tracking-tighter text-white",
-        className,
-      )}
+      className={cn("inline-flex rounded-full p-[3px]", IG_RING, className)}
     >
-      {initials(BRAND.name)}
+      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-100 p-[3px]">
+        {BRAND.logo && !failed ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={BRAND.logo}
+            alt={`${BRAND.name} logo`}
+            draggable={false}
+            onError={() => setFailed(true)}
+            className="h-full w-full rounded-full bg-white object-contain"
+          />
+        ) : (
+          <span
+            aria-label={`${BRAND.name} logo`}
+            className="flex h-full w-full items-center justify-center rounded-full bg-black text-xl font-extrabold tracking-tighter text-white sm:text-4xl"
+          >
+            {initials(BRAND.name)}
+          </span>
+        )}
+      </span>
     </span>
   );
 }
@@ -206,6 +211,7 @@ function Stars({ n, size = 14 }: { n: number; size?: number }) {
   );
 }
 
+/** Instagram-style stat: bold number, light label, inline */
 function Stat({
   label,
   value,
@@ -219,11 +225,11 @@ function Stat({
 }) {
   const v = useCountUp(value, run);
   return (
-    <div className="flex flex-col">
-      <span className="text-2xl font-extrabold leading-none tracking-tighter tabular-nums sm:text-4xl">
+    <div className="flex flex-col items-center sm:flex-row sm:items-baseline sm:gap-1.5">
+      <span className="text-lg font-extrabold leading-none tracking-tighter tabular-nums sm:text-xl">
         {decimals ? v.toFixed(decimals) : compact.format(Math.round(v))}
       </span>
-      <span className="mt-1 text-[11px] font-medium uppercase tracking-tight text-neutral-500 sm:text-xs">
+      <span className="mt-1 text-[13px] text-neutral-500 sm:mt-0 sm:text-base sm:text-neutral-800">
         {label}
       </span>
     </div>
@@ -236,6 +242,7 @@ export default function TrustProfile({
   customers?: Customer[];
 }) {
   const [rootRef, seen] = useInView<HTMLDivElement>();
+  const [following, setFollowing] = useState(false);
 
   return (
     <section
@@ -249,38 +256,77 @@ export default function TrustProfile({
 
         {/* ---------------- Brand card ---------------- */}
         <div className="rounded-2xl bg-neutral-100 p-4 sm:p-8">
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-start gap-4 sm:gap-6">
-              <Logo className="h-16 w-16 shrink-0 text-xl sm:h-28 sm:w-28 sm:text-4xl" />
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-3xl font-extrabold uppercase leading-none tracking-tighter sm:text-5xl">
-                  <span className="truncate">{BRAND.name}</span>
-                  <BadgeCheck
-                    size={24}
-                    className="shrink-0 fill-black text-neutral-100"
-                    aria-label="Verified"
-                  />
-                </p>
-                <p className="mt-2 text-sm font-medium text-neutral-500">
-                  @{BRAND.handle} · {BRAND.category}
-                </p>
-                <ul className="mt-3 space-y-0.5 text-sm leading-snug text-neutral-800">
-                  {BRAND.bio.map((l) => (
-                    <li key={l}>{l}</li>
-                  ))}
-                </ul>
+          <div className="flex flex-col gap-5 sm:flex-row sm:gap-10">
+            {/* Logo + (mobile) stats */}
+            <div className="flex items-center gap-5 sm:block">
+              <Logo className="h-[88px] w-[88px] shrink-0 sm:h-36 sm:w-36" />
+              <div className="flex flex-1 justify-around sm:hidden">
+                <Stat label="orders" value={BRAND.stats.orders} run={seen} />
+                <Stat
+                  label="followers"
+                  value={BRAND.stats.followers}
+                  run={seen}
+                />
+                <Stat
+                  label="rating"
+                  value={BRAND.stats.rating}
+                  run={seen}
+                  decimals={1}
+                />
               </div>
             </div>
 
-            <div className="flex gap-8 sm:gap-12">
-              <Stat label="Orders" value={BRAND.stats.orders} run={seen} />
-              <Stat label="Followers" value={BRAND.stats.followers} run={seen} />
-              <Stat
-                label="Rating"
-                value={BRAND.stats.rating}
-                run={seen}
-                decimals={1}
-              />
+            <div className="min-w-0 flex-1">
+              {/* Handle + follow */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                <p className="flex items-center gap-1.5 text-2xl font-extrabold uppercase leading-none tracking-tighter sm:text-4xl">
+                  <span className="truncate">{BRAND.name}</span>
+                  <BadgeCheck
+                    size={24}
+                    className="shrink-0 fill-sky-500 text-neutral-100"
+                    aria-label="Verified"
+                  />
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setFollowing((f) => !f)}
+                  aria-pressed={following}
+                  className={cn(
+                    "h-8 rounded-full px-5 text-sm font-semibold transition active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black",
+                    following
+                      ? "bg-neutral-200 text-black hover:bg-neutral-300"
+                      : "bg-black text-white hover:bg-neutral-800",
+                  )}
+                >
+                  {following ? "Following" : "Follow"}
+                </button>
+              </div>
+
+              <p className="mt-2 text-sm font-medium text-neutral-500">
+                @{BRAND.handle} · {BRAND.category}
+              </p>
+
+              {/* Desktop stats */}
+              <div className="mt-4 hidden gap-8 sm:flex">
+                <Stat label="orders" value={BRAND.stats.orders} run={seen} />
+                <Stat
+                  label="followers"
+                  value={BRAND.stats.followers}
+                  run={seen}
+                />
+                <Stat
+                  label="rating"
+                  value={BRAND.stats.rating}
+                  run={seen}
+                  decimals={1}
+                />
+              </div>
+
+              <ul className="mt-3 space-y-0.5 text-sm leading-snug text-neutral-800">
+                {BRAND.bio.map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ul>
             </div>
           </div>
 
@@ -306,7 +352,7 @@ export default function TrustProfile({
           </ul>
         </div>
 
-        {/* ---------------- Trust boosters ---------------- */}
+        {/* ---------------- Trust boosters (story-ring icons) ---------------- */}
         <ul
           aria-label="Why shoppers trust us"
           className="mt-3 grid grid-cols-2 gap-3 sm:mt-5 sm:grid-cols-4 sm:gap-5"
@@ -316,8 +362,15 @@ export default function TrustProfile({
               key={t.id}
               className="flex flex-col gap-3 rounded-2xl bg-neutral-100 p-4 sm:p-5"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black text-white">
-                {t.icon}
+              <span
+                className={cn(
+                  "inline-flex h-12 w-12 rounded-full p-[2px]",
+                  IG_RING,
+                )}
+              >
+                <span className="flex h-full w-full items-center justify-center rounded-full bg-black text-white ring-2 ring-neutral-100">
+                  {t.icon}
+                </span>
               </span>
               <span className="leading-tight">
                 <span className="block text-sm font-bold tracking-tight sm:text-base">
@@ -331,7 +384,7 @@ export default function TrustProfile({
           ))}
         </ul>
 
-        {/* ---------------- Customer reviews ---------------- */}
+        {/* ---------------- Customer reviews (comment-style) ---------------- */}
         <h3 className="mb-5 mt-8 text-2xl font-bold leading-none tracking-tighter text-black sm:mt-12 md:text-3xl">
           Customers say.
         </h3>
@@ -341,23 +394,36 @@ export default function TrustProfile({
               key={c.id}
               className="flex flex-col justify-between gap-6 rounded-2xl bg-neutral-100 p-5 sm:p-6"
             >
-              <div>
-                <Stars n={c.rating ?? 5} />
-                <p className="mt-3 text-base font-semibold leading-snug tracking-tight text-black">
-                  {c.quote}
-                </p>
-              </div>
-              <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="font-bold uppercase tracking-tight">
-                  {c.name}
-                  <span className="ml-2 font-medium normal-case text-neutral-500">
+              <div className="flex items-center gap-3">
+                <span
+                  className={cn(
+                    "inline-flex h-10 w-10 shrink-0 rounded-full p-[2px]",
+                    IG_RING,
+                  )}
+                >
+                  <span className="flex h-full w-full items-center justify-center rounded-full bg-white text-xs font-bold text-black ring-2 ring-neutral-100">
+                    {initials(c.name)}
+                  </span>
+                </span>
+                <span className="min-w-0 leading-tight">
+                  <span className="flex items-center gap-1 text-sm font-bold tracking-tight">
+                    {c.name.toLowerCase()}
+                    <BadgeCheck
+                      size={14}
+                      className="fill-sky-500 text-neutral-100"
+                    />
+                  </span>
+                  <span className="block truncate text-xs text-neutral-500">
                     {c.city}
                   </span>
                 </span>
-                <span className="flex items-center gap-1 text-xs font-medium text-emerald-600">
-                  <BadgeCheck size={14} /> Verified
+                <span className="ml-auto">
+                  <Stars n={c.rating ?? 5} size={12} />
                 </span>
               </div>
+              <p className="text-base font-semibold leading-snug tracking-tight text-black">
+                {c.quote}
+              </p>
             </li>
           ))}
         </ul>

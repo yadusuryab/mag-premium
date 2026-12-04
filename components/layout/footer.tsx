@@ -126,14 +126,6 @@ function Footer() {
             ))}
           </nav>
 
-          <a
-            href="https://instagram.com/getshopigo"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition-colors hover:text-[color:var(--sport-accent,#0169ff)]"
-          >
-            Made with ♥ by <span className="underline underline-offset-2">Shopigo</span>
-          </a>
         </div>
       </div>
     </footer>

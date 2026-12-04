@@ -26,7 +26,7 @@ export default async function Home() {
     <div className="flex flex-col">
       {/* 1 ── Hero carousel */}
 
-      <ReviewedBy />
+      {/* <ReviewedBy /> */}
       <ShopFor />
       <CelebrityStories/>
       {/* 2 ── Scrolling promo ticker */}
@@ -38,7 +38,7 @@ export default async function Home() {
         deskCols={4}
       />
       {/* <BrandsMarquee /> */}
-      <MarqueeStrip />
+      {/* <MarqueeStrip /> */}
 
       {/* ── BOGO Offer Banner ── */}
       {/* <OfferBanner/> */}
