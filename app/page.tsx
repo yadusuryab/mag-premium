@@ -13,6 +13,8 @@ import { Zap } from "lucide-react";
 import OfferBanner from "@/components/cards/offer-banner";
 import ReviewedBy from "@/components/sections/reviewed-by";
 import ShopFor from "@/components/sections/shop-for";
+import TrustProfile from "@/components/sections/trust-profile";
+import CelebrityStories from "@/components/sections/celebrity-stories";
 
 export default async function Home() {
   const [homeProducts, trendingProducts] = await Promise.all([
@@ -23,9 +25,10 @@ export default async function Home() {
   return (
     <div className="flex flex-col">
       {/* 1 ── Hero carousel */}
-      <Hero />
-<ReviewedBy />
-<ShopFor/>
+
+      <ReviewedBy />
+      <ShopFor />
+      <CelebrityStories/>
       {/* 2 ── Scrolling promo ticker */}
       <ProductsSection
         products={homeProducts}
@@ -42,41 +45,23 @@ export default async function Home() {
       <BrandsGrid />
       {/* 3 ── Category grid */}
       <CategorySection />
-
+<TrustProfile/>
       {/* 4 ── New arrivals product grid */}
 
-      {/* 5 ── Full-width editorial promo banner */}
-      <PromoBanner
-        heading={"The New Collections\nIs Here."}
-        subheading="Discover the latest drops — curated pieces built for you."
-        ctaText="Shop the Collection"
-        ctaHref="/products"
-        imageUrl="/hero.avif"
-      />
-
       {/* 6 ── Trending products grid */}
-      <ProductsSection
+      {/* <ProductsSection
         products={trendingProducts}
         title="Trending now"
         desc="most loved this week"
         showViewAll={true}
         deskCols={4}
-      />
+      /> */}
 
       {/* 7 ── Trust badges */}
-      <TrustBar />
+      {/* <TrustBar /> */}
 
       {/* 8 ── Brand story teaser */}
-      <AboutTeaser
-        imageUrl="/logo.png"
-        heading={"Designed for you."}
-        body="We believe fashion should feel effortless. Every piece is thoughtfully sourced — quality products, and a commitment to lasting style over passing trends."
-        ctaText="Our Story"
-        ctaHref="/about"
-        stat1={{ value: "500+", label: "Premium Products" }}
-        stat2={{ value: "2k+", label: "Happy customers" }}
-        stat3={{ value: "4.8★", label: "Avg. rating" }}
-      />
+          <Hero />
     </div>
   );
 }
