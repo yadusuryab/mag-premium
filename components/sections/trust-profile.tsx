@@ -40,7 +40,7 @@ const BRAND = {
   ],
   logo: "/logo.png", // falls back to initials if missing
   shopHref: "/products",
-  stats: { orders: 12400, followers: 48200, rating: 4.9 },
+  stats: { orders: 12400, followers: 148200, rating: 4.9 },
 };
 
 // Your brand's social accounts — replace the links, remove any you don't use
