@@ -38,6 +38,9 @@ export default async function Home() {
         showViewAll={true}
         deskCols={4}
       />
+      <div className="px-4 md:px-14 pb-4">
+        <ReviewsBento/>
+      </div>
       {/* <BrandsMarquee /> */}
       {/* <MarqueeStrip /> */}
 
@@ -47,9 +50,7 @@ export default async function Home() {
       {/* 3 ── Category grid */}
       <CategorySection />
       <TrustProfile />
-      <div className="px-4 md:px-14 pb-4">
-        <ReviewsBento/>
-      </div>
+      
       {/* 4 ── New arrivals product grid */}
 
       {/* 6 ── Trending products grid */}
