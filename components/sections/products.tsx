@@ -14,7 +14,27 @@ type Props = {
   deskCols?: 2 | 3 | 4 | 5;
   /** Pass true only while you are really fetching the products */
   loading?: boolean;
+  /** Move up to 15 featured products to the top. Leave off where the order is already set */
+  featuredFirst?: boolean;
 };
+
+const PINNED = 15;
+
+type Rankable = { featured?: boolean; soldOut?: boolean; rating?: number };
+
+// Same rule as /api/product: best rated featured first, sold out never pinned
+function pinFeatured(products: Product[]): Product[] {
+  const rank = (p: Product) => (p as Rankable).rating ?? 0;
+  const top = products
+    .filter((p) => {
+      const r = p as Rankable;
+      return r.featured && !r.soldOut;
+    })
+    .sort((a, b) => rank(b) - rank(a))
+    .slice(0, PINNED);
+  const pinned = new Set(top);
+  return [...top, ...products.filter((p) => !pinned.has(p))];
+}
 
 // Full class names so Tailwind can detect them
 const COLS = {
@@ -44,7 +64,10 @@ export default function ProductsSection({
   showViewAll = false,
   deskCols = 4,
   loading = false,
+  featuredFirst = false,
 }: Props) {
+  const items = featuredFirst ? pinFeatured(products) : products;
+
   return (
     <section aria-label={title} className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-8">
       {/* Header */}
@@ -70,8 +93,8 @@ export default function ProductsSection({
       <div className={cn("grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-4", COLS[deskCols])} aria-busy={loading}>
         {loading ? (
           Array.from({ length: 6 }).map((_, i) => <ProductSkeleton key={i} />)
-        ) : products.length ? (
-          products.map((p) => (
+        ) : items.length ? (
+          items.map((p) => (
             <ProductCard
               key={p._id}
               id={p._id}
@@ -88,7 +111,7 @@ export default function ProductsSection({
       </div>
 
       {/* Bottom button: a styled link, not a button inside a link */}
-      {showViewAll && !loading && products.length > 0 && (
+      {showViewAll && !loading && items.length > 0 && (
         <div className="mt-10 flex justify-center">
           <Link href="/products" className={pill}>
             View more products <ArrowRight size={16} />

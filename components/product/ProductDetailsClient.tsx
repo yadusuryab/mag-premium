@@ -8,6 +8,7 @@ import PriceFormat_Sale from "@/components/commerce-ui/price-format-sale";
 import StarRating_Basic from "@/components/commerce-ui/star-rating-basic";
 import AddToCartButton from "../utils/add-to-cart";
 import { focusRing } from "@/components/product/filters";
+import { generateDescription } from "@/lib/product-description";
 
 export interface ProductDetails {
   _id: string;
@@ -26,11 +27,30 @@ export interface ProductDetails {
 
 // ─── Colours ──────────────────────────────────────────────────────────────────
 const COLOR_HEX: Record<string, string> = {
-  black: "#000000", white: "#ffffff", silver: "#c0c0c0", gray: "#808080", grey: "#808080",
-  red: "#ff0000", blue: "#0000ff", navy: "#000080", green: "#008000", olive: "#808000",
-  yellow: "#ffff00", gold: "#ffd700", orange: "#ffa500", pink: "#ffc0cb", purple: "#800080",
-  brown: "#a52a2a", beige: "#f5f5dc", cream: "#fffdd0", burgundy: "#800020", maroon: "#800000",
-  teal: "#008080", turquoise: "#40e0d0", lavender: "#e6e6fa", "rose gold": "#b76e79",
+  black: "#000000",
+  white: "#ffffff",
+  silver: "#c0c0c0",
+  gray: "#808080",
+  grey: "#808080",
+  red: "#ff0000",
+  blue: "#0000ff",
+  navy: "#000080",
+  green: "#008000",
+  olive: "#808000",
+  yellow: "#ffff00",
+  gold: "#ffd700",
+  orange: "#ffa500",
+  pink: "#ffc0cb",
+  purple: "#800080",
+  brown: "#a52a2a",
+  beige: "#f5f5dc",
+  cream: "#fffdd0",
+  burgundy: "#800020",
+  maroon: "#800000",
+  teal: "#008080",
+  turquoise: "#40e0d0",
+  lavender: "#e6e6fa",
+  "rose gold": "#b76e79",
 };
 
 /** Returns a hex for known colour names, or null so the option is shown as a text pill instead of a wrong swatch */
@@ -41,22 +61,42 @@ function resolveColor(name: string): string | null {
   return key ? COLOR_HEX[key] : null;
 }
 
-const LIGHT = ["white", "cream", "beige", "yellow", "lavender", "silver", "pink"];
+const LIGHT = [
+  "white",
+  "cream",
+  "beige",
+  "yellow",
+  "lavender",
+  "silver",
+  "pink",
+];
 
 const chip = (active: boolean) =>
   cn(
     "rounded-full border px-4 py-3 text-sm font-semibold transition-colors",
-    active ? "border-black bg-black text-white" : "border-neutral-200 bg-white text-black hover:border-black",
-    focusRing
+    active
+      ? "border-black bg-black text-white"
+      : "border-neutral-200 bg-white text-black hover:border-black",
+    focusRing,
   );
 
 // ─── Option groups ────────────────────────────────────────────────────────────
-function OptionGroup({ legend, value, children }: { legend: string; value?: string | null; children: ReactNode }) {
+function OptionGroup({
+  legend,
+  value,
+  children,
+}: {
+  legend: string;
+  value?: string | null;
+  children: ReactNode;
+}) {
   return (
     <fieldset className="mt-6">
       <legend className="mb-3 text-base font-bold">
         {legend}
-        {value && <span className="font-medium text-neutral-500">: {value}</span>}
+        {value && (
+          <span className="font-medium text-neutral-500">: {value}</span>
+        )}
       </legend>
       <div className="flex flex-wrap gap-2">{children}</div>
     </fieldset>
@@ -64,7 +104,11 @@ function OptionGroup({ legend, value, children }: { legend: string; value?: stri
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
-export default function ProductDetailsClient({ product }: { product: ProductDetails }) {
+export default function ProductDetailsClient({
+  product,
+}: {
+  product: ProductDetails;
+}) {
   const [size, setSize] = useState<string | null>(null);
   const [color, setColor] = useState<string | null>(null);
   const [open, setOpen] = useState<string>("description");
@@ -74,30 +118,48 @@ export default function ProductDetailsClient({ product }: { product: ProductDeta
   const features = product.features ?? [];
 
   const sections = [
-    { id: "description", title: "Description", body: <p className="whitespace-pre-line">{product.description || "No description available."}</p> },
+    {
+      id: "description",
+      title: "Description",
+      body: (
+        <p className="whitespace-pre-line">
+          {product.description || generateDescription(product)}
+        </p>
+      ),
+    },
     {
       id: "details",
       title: "Details",
       body: features.length ? (
         <ul className="list-disc space-y-1.5 pl-5">
-          {features.map((f) => <li key={f}>{f}</li>)}
+          {features.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
         </ul>
       ) : (
         <p>No details available.</p>
       ),
     },
-    { id: "shipping", title: "Shipping & returns", body: <p>Read our terms and policy.</p> },
+    {
+      id: "shipping",
+      title: "Shipping & returns",
+      body: <p>Read our terms and policy.</p>,
+    },
   ];
 
   return (
     <div>
-      <h1 className="text-3xl font-extrabold uppercase leading-none tracking-tighter md:text-5xl">{product.name}</h1>
+      <h1 className="text-3xl font-extrabold uppercase leading-none tracking-tighter md:text-5xl">
+        {product.name}
+      </h1>
 
       <div className="mt-4 flex items-center gap-2">
-        {product.rating ? <StarRating_Basic value={product.rating} readOnly iconSize={18} /> : null}
-        <a href="#reviews" className={cn("rounded-full text-sm font-medium text-neutral-500 underline underline-offset-4 hover:text-black", focusRing)}>
+        {product.rating ? (
+          <StarRating_Basic value={product.rating} readOnly iconSize={18} />
+        ) : null}
+        {/* <a href="#reviews" className={cn("rounded-full text-sm font-medium text-neutral-500 underline underline-offset-4 hover:text-black", focusRing)}>
           {product.reviewCount ? `${product.reviewCount} reviews` : "Be the first to review"}
-        </a>
+        </a> */}
       </div>
 
       <div className="mt-6">
@@ -111,14 +173,22 @@ export default function ProductDetailsClient({ product }: { product: ProductDeta
             classNameOriginalPrice="text-lg font-medium text-neutral-500 line-through"
           />
         ) : (
-          <p className="text-2xl font-bold">₹{product.price.toLocaleString("en-IN")}</p>
+          <p className="text-2xl font-bold">
+            ₹{product.price.toLocaleString("en-IN")}
+          </p>
         )}
       </div>
 
       {sizes.length > 0 && (
         <OptionGroup legend="Size" value={size}>
           {sizes.map((s) => (
-            <button key={s} type="button" aria-pressed={size === s} onClick={() => setSize(s)} className={cn(chip(size === s), "min-w-14")}>
+            <button
+              key={s}
+              type="button"
+              aria-pressed={size === s}
+              onClick={() => setSize(s)}
+              className={cn(chip(size === s), "min-w-14")}
+            >
               {s}
             </button>
           ))}
@@ -132,7 +202,13 @@ export default function ProductDetailsClient({ product }: { product: ProductDeta
             const active = color === c;
             if (!hex) {
               return (
-                <button key={c} type="button" aria-pressed={active} onClick={() => setColor(c)} className={chip(active)}>
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setColor(c)}
+                  className={chip(active)}
+                >
                   {c}
                 </button>
               );
@@ -149,11 +225,20 @@ export default function ProductDetailsClient({ product }: { product: ProductDeta
                 className={cn(
                   "flex h-11 w-11 items-center justify-center rounded-full border border-neutral-200",
                   active && "ring-2 ring-black ring-offset-2",
-                  focusRing
+                  focusRing,
                 )}
               >
                 {active && (
-                  <Check className={cn("h-5 w-5", LIGHT.some((l) => c.toLowerCase().includes(l)) ? "text-black" : "text-white")} strokeWidth={2} aria-hidden="true" />
+                  <Check
+                    className={cn(
+                      "h-5 w-5",
+                      LIGHT.some((l) => c.toLowerCase().includes(l))
+                        ? "text-black"
+                        : "text-white",
+                    )}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
                 )}
               </button>
             );
@@ -183,14 +268,32 @@ export default function ProductDetailsClient({ product }: { product: ProductDeta
                   aria-expanded={isOpen}
                   aria-controls={`pd-${s.id}`}
                   onClick={() => setOpen(isOpen ? "" : s.id)}
-                  className={cn("flex min-h-14 w-full items-center justify-between rounded-full text-left text-base font-bold", focusRing)}
+                  className={cn(
+                    "flex min-h-14 w-full items-center justify-between rounded-full text-left text-base font-bold",
+                    focusRing,
+                  )}
                 >
                   {s.title}
-                  {isOpen ? <Minus className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /> : <Plus className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}
+                  {isOpen ? (
+                    <Minus
+                      className="h-5 w-5"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Plus
+                      className="h-5 w-5"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
               </h2>
               {isOpen && (
-                <div id={`pd-${s.id}`} className="pb-5 text-base font-medium leading-relaxed text-neutral-600">
+                <div
+                  id={`pd-${s.id}`}
+                  className="pb-5 text-base font-medium leading-relaxed text-neutral-600"
+                >
                   {s.body}
                 </div>
               )}

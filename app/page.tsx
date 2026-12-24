@@ -16,7 +16,7 @@ import ShopFor from "@/components/sections/shop-for";
 import TrustProfile from "@/components/sections/trust-profile";
 import CelebrityStories from "@/components/sections/celebrity-stories";
 import { ReviewsBento } from "@/components/sections/review-bento";
-
+export const revalidate = 60;
 export default async function Home() {
   const [homeProducts, trendingProducts] = await Promise.all([
     getHomeProducts(),
@@ -39,7 +39,7 @@ export default async function Home() {
         deskCols={4}
       />
       <div className="px-4 md:px-14 pb-4">
-        <ReviewsBento/>
+        <ReviewsBento />
       </div>
       {/* <BrandsMarquee /> */}
       {/* <MarqueeStrip /> */}
@@ -50,7 +50,7 @@ export default async function Home() {
       {/* 3 ── Category grid */}
       <CategorySection />
       <TrustProfile />
-      
+
       {/* 4 ── New arrivals product grid */}
 
       {/* 6 ── Trending products grid */}

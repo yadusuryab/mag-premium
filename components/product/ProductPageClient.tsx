@@ -3,8 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import MediaCarousel, { type MediaItem } from "@/components/product/MediaCarousel";
-import ProductDetailsClient, { type ProductDetails } from "@/components/product/ProductDetailsClient";
+import MediaCarousel, {
+  type MediaItem,
+} from "@/components/product/MediaCarousel";
+import ProductDetailsClient, {
+  type ProductDetails,
+} from "@/components/product/ProductDetailsClient";
 import ProductReviewSection from "@/components/sections/reviews";
 
 type ProductData = ProductDetails & {
@@ -90,8 +94,12 @@ export default function ProductPageClient() {
   if (error) {
     return (
       <div className="flex min-h-[60svh] flex-col items-center justify-center px-4 text-center">
-        <h1 className="text-3xl font-extrabold uppercase tracking-tighter">Something went wrong</h1>
-        <p role="alert" className="mt-2 text-base font-medium text-neutral-500">{error}</p>
+        <h1 className="text-3xl font-extrabold uppercase tracking-tighter">
+          Something went wrong
+        </h1>
+        <p role="alert" className="mt-2 text-base font-medium text-neutral-500">
+          {error}
+        </p>
         <button
           onClick={() => window.location.reload()}
           className="mt-6 inline-flex h-11 items-center rounded-full bg-black px-6 text-sm font-semibold text-white hover:bg-neutral-700"
@@ -105,8 +113,12 @@ export default function ProductPageClient() {
   if (!product) {
     return (
       <div className="flex min-h-[60svh] flex-col items-center justify-center px-4 text-center">
-        <h1 className="text-3xl font-extrabold uppercase tracking-tighter">Product not found</h1>
-        <p className="mt-2 text-base font-medium text-neutral-500">It may have been removed or the link is wrong.</p>
+        <h1 className="text-3xl font-extrabold uppercase tracking-tighter">
+          Product not found
+        </h1>
+        <p className="mt-2 text-base font-medium text-neutral-500">
+          It may have been removed or the link is wrong.
+        </p>
         <Link
           href="/products"
           className="mt-6 inline-flex h-11 items-center rounded-full bg-black px-6 text-sm font-semibold text-white hover:bg-neutral-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
@@ -120,9 +132,16 @@ export default function ProductPageClient() {
   return (
     <div className="bg-white text-black">
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8">
-        <nav aria-label="Breadcrumb" className="py-4 text-sm font-medium text-neutral-500">
+        <nav
+          aria-label="Breadcrumb"
+          className="py-4 text-sm font-medium text-neutral-500"
+        >
           <ol className="flex flex-wrap items-center gap-1.5">
-            <li><Link href="/products" className="hover:text-black">Shop</Link></li>
+            <li>
+              <Link href="/products" className="hover:text-black">
+                Shop
+              </Link>
+            </li>
             {product.category?.title && (
               <>
                 <li aria-hidden="true">/</li>
@@ -130,7 +149,9 @@ export default function ProductPageClient() {
               </>
             )}
             <li aria-hidden="true">/</li>
-            <li aria-current="page" className="text-black">{product.name}</li>
+            <li aria-current="page" className="text-black">
+              {product.name}
+            </li>
           </ol>
         </nav>
 
@@ -140,10 +161,13 @@ export default function ProductPageClient() {
             <ProductDetailsClient product={product} />
           </div>
         </div>
-
-        <section id="reviews" className="scroll-mt-24 border-t border-neutral-200 py-12">
+        {/* 
+        <section
+          id="reviews"
+          className="scroll-mt-24 border-t border-neutral-200 py-12"
+        >
           <ProductReviewSection productId={id!} />
-        </section>
+        </section> */}
       </div>
     </div>
   );

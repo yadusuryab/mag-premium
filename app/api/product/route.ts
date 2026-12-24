@@ -1,212 +1,156 @@
-import { sanityClient } from '@/lib/sanity'
-import { NextRequest, NextResponse } from 'next/server'
+import { sanityClient } from "@/lib/sanity";
+import { NextRequest, NextResponse } from "next/server";
+
+const SORT: Record<string, string> = {
+  newest: "_createdAt desc",
+  price_asc: "salesPrice asc",
+  "price-asc": "salesPrice asc",
+  price_desc: "salesPrice desc",
+  "price-desc": "salesPrice desc",
+  rating: "coalesce(rating, 0) desc",
+};
+
+const PINNED = 15; // featured products shown first
 
 export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url)
+  const sp = new URL(req.url).searchParams;
+  const num = (k: string, d: number) => {
+    const n = parseFloat(sp.get(k) ?? "");
+    return Number.isFinite(n) ? n : d;
+  };
+  const list = (k: string) => sp.get(k)?.split(",").filter(Boolean) ?? [];
+  const flag = (k: string) => sp.get(k) === "true";
 
-  // ── Pagination ─────────────────────────────────────────────────────────────
-  const page  = parseInt(searchParams.get('page')  || '1',  10)
-  const limit = parseInt(searchParams.get('limit') || '12', 10)
-  const start = (page - 1) * limit
+  const page = Math.max(1, Math.floor(num("page", 1)));
+  const limit = Math.min(96, Math.max(1, Math.floor(num("limit", 12))));
+  const start = (page - 1) * limit;
+  const home = flag("home");
 
-  // ── Flags ──────────────────────────────────────────────────────────────────
-  const home     = searchParams.get('home')     === 'true'
-  const featured = searchParams.get('featured') === 'true'
-  const onSale   = searchParams.get('onSale')   === 'true'
-  const buyOneGetOne = searchParams.get('buyOneGetOne') === 'true'  // NEW: BOGO filter
-  const excludeSoldOut = searchParams.get('excludeSoldOut') === 'true'
+  // Every user value goes in as a GROQ $parameter, never into the query text
+  const params: Record<string, string | number | string[]> = {
+    minPrice: num("minPrice", 0),
+    maxPrice: num("maxPrice", 999999),
+  };
+  const where = [
+    '_type == "product"',
+    "salesPrice >= $minPrice",
+    "salesPrice <= $maxPrice",
+  ];
+  const add = (
+    condition: string,
+    name: string,
+    value: string | number | string[],
+  ) => {
+    where.push(condition);
+    params[name] = value;
+  };
 
-  // ── Scalar filters ─────────────────────────────────────────────────────────
-  const minPrice  = parseFloat(searchParams.get('minPrice')  || '0')
-  const maxPrice  = parseFloat(searchParams.get('maxPrice')  || '999999')
-  const minRating = parseFloat(searchParams.get('minRating') || '0')
-  const category  = searchParams.get('category')
-  const sort      = searchParams.get('sort') || 'newest'
-  const q         = searchParams.get('q')
+  const q = sp.get("q")?.trim();
+  if (q)
+    add(
+      "(name match $q || description match $q || pt::text(description) match $q)",
+      "q",
+      `*${q}*`,
+    );
+  const category = sp.get("category");
+  if (category)
+    add("category->slug.current == $category", "category", category);
+  const brands = list("brands");
+  if (brands.length) add("brand->slug.current in $brands", "brands", brands);
+  for (const field of ["sizes", "colors", "features"]) {
+    const values = list(field);
+    if (values.length)
+      add(`count((${field}[])[@ in $${field}]) > 0`, field, values);
+  }
+  const minRating = num("minRating", 0);
+  if (minRating > 0) add("rating >= $minRating", "minRating", minRating);
+  if (flag("featured") || home) where.push("featured == true");
+  if (flag("onSale")) where.push("salesPrice < price");
+  if (flag("buyOneGetOne")) where.push("buyOneGetOne == true");
+  if (flag("excludeSoldOut")) where.push("soldOut != true");
 
-  // ── Array filters ──────────────────────────────────────────────────────────
-  const sizes    = searchParams.get('sizes')?.split(',').filter(Boolean)    || []
-  const colors   = searchParams.get('colors')?.split(',').filter(Boolean)   || []
-  const features = searchParams.get('features')?.split(',').filter(Boolean) || []
-  const brands   = searchParams.get('brands')?.split(',').filter(Boolean)   || []
+  const filter = where.join(" && ");
+  const sort = sp.get("sort") ?? "newest";
+  // _id breaks ties, so products can't repeat or go missing between pages
+  const order = `| order(${SORT[sort] ?? SORT.newest}, _id asc)`;
+  // A price or rating sort, or a search, keeps its own order
+  const pinFeatured = !home && !q && sort === "newest";
+
+  const shared = `
+    _id, name, "slug": slug.current, "image": images[0].asset->url,
+    price, salesPrice, rating, featured, soldOut, quantity, buyOneGetOne,
+    "category": category->title,
+    "categorySlug": category->slug.current,
+    "brand": brand->{ _id, name, "slug": slug.current, "logo": logo.asset->url }
+  `;
+  const full = `
+    ${shared}, sizes, colors, features, description,
+    "images": images[]{
+      _type == "image" => { "_type": "image", "url": asset->url, "alt": alt },
+      _type == "video" => {
+        "_type": "video", "videoUrl": videoFile.asset->url,
+        "externalUrl": videoUrl, "poster": poster.asset->url,
+        "title": title, "alt": alt
+      }
+    }
+  `;
 
   try {
-    // ── Build conditions ─────────────────────────────────────────────────────
-    const conditions: string[] = [
-      '_type == "product"',
-      `salesPrice >= ${minPrice}`,
-      `salesPrice <= ${maxPrice}`,
-    ]
-
-    // Full-text search across name, description, features
-    if (q) {
-      conditions.push(
-        `(name match "*${q}*" || description match "*${q}*" || pt::text(description) match "*${q}*")`
-      )
-    }
-
-    // Category (by slug)
-    if (category) {
-      conditions.push(`category->slug.current == "${category}"`)
-    }
-
-    // Brand (by slug — matches brand.slug.current)
-    if (brands.length > 0) {
-      const brandList = brands.map((b) => `"${b}"`).join(', ')
-      conditions.push(`brand->slug.current in [${brandList}]`)
-    }
-
-    // Sizes
-    if (sizes.length > 0) {
-      const sizeList = sizes.map((s) => `"${s}"`).join(', ')
-      conditions.push(`count((sizes[])[@ in [${sizeList}]]) > 0`)
-    }
-
-    // Colors
-    if (colors.length > 0) {
-      const colorList = colors.map((c) => `"${c}"`).join(', ')
-      conditions.push(`count((colors[])[@ in [${colorList}]]) > 0`)
-    }
-
-    // Features
-    if (features.length > 0) {
-      const featureList = features.map((f) => `"${f}"`).join(', ')
-      conditions.push(`count((features[])[@ in [${featureList}]]) > 0`)
-    }
-
-    // Boolean flags
-    if (featured)        conditions.push('featured == true')
-    if (onSale)          conditions.push('salesPrice < price')
-    if (buyOneGetOne)    conditions.push('buyOneGetOne == true')  // NEW: BOGO condition
-    if (excludeSoldOut)  conditions.push('soldOut != true')
-    if (minRating > 0)   conditions.push(`rating >= ${minRating}`)
-
-    // ── Sort order ────────────────────────────────────────────────────────────
-    let sortOrder = ''
-    switch (sort) {
-      case 'price_asc':   sortOrder = '| order(salesPrice asc)';  break
-      case 'price_desc':  sortOrder = '| order(salesPrice desc)'; break
-      case 'rating':      sortOrder = '| order(rating desc)';     break
-      case 'price-asc':   sortOrder = '| order(salesPrice asc)';  break
-      case 'price-desc':  sortOrder = '| order(salesPrice desc)'; break
-      default:            sortOrder = '| order(_createdAt desc)'
-    }
-
-    // ── Projection helpers ────────────────────────────────────────────────────
-    // Images array: returns both image urls and video objects
-    const imagesProjection = `
-      "images": images[]{
-        _type == "image" => {
-          "_type": "image",
-          "url": asset->url,
-          "alt": alt,
-        },
-        _type == "video" => {
-          "_type": "video",
-          "videoUrl": videoFile.asset->url,
-          "externalUrl": videoUrl,
-          "poster": poster.asset->url,
-          "title": title,
-          "alt": alt,
-        }
-      }
-    `
-
-    const brandProjection = `
-      "brand": brand->{
-        _id,
-        name,
-        "slug": slug.current,
-        "logo": logo.asset->url,
-      }
-    `
-
-    const categoryProjection = `
-      "category": category->title,
-      "categorySlug": category->slug.current,
-    `
-
-    // ── Home query (featured, lightweight) ───────────────────────────────────
     if (home) {
-      const query = `
-        *[${conditions.join(' && ')} && featured == true]
-        ${sortOrder}
-        [0...4] {
-          _id,
-          name,
-          "slug": slug.current,
-          "image": images[0].asset->url,
-          price,
-          salesPrice,
-          rating,
-          featured,
-          soldOut,
-          quantity,
-          buyOneGetOne,  // NEW: Include BOGO field
-          ${categoryProjection}
-          ${brandProjection}
-        }
-      `
-      const products = await sanityClient.fetch(query)
+      const data = await sanityClient.fetch(
+        `*[${filter}] ${order} [0...4] { ${shared} }`,
+        params,
+      );
       return NextResponse.json({
         success: true,
-        data: products,
-        pagination: { page: 1, limit: 4, total: products.length, hasNextPage: false },
-      })
+        data,
+        pagination: {
+          page: 1,
+          limit: 4,
+          total: data.length,
+          hasNextPage: false,
+        },
+      });
     }
 
-    // ── Full listing query ────────────────────────────────────────────────────
-    const whereClause = conditions.join(' && ')
+    let listOrder = order;
+    let listParams: typeof params = params;
+    if (pinFeatured) {
+      // Top featured: best rated first, then newest. Sold-out ones aren't pinned
+      const pinned: string[] = await sanityClient.fetch(
+        `*[${filter} && featured == true && soldOut != true]
+          | order(coalesce(rating, 0) desc, _createdAt desc, _id asc)
+          [0...${PINNED}]._id`,
+        params,
+      );
+      // Pinned products sort by rating; all others share -1 and follow by newest
+      listOrder = `| order(select(_id in $pinned => coalesce(rating, 0), -1) desc, _createdAt desc, _id asc)`;
+      listParams = { ...params, pinned };
+    }
 
-    const query = `
-      *[${whereClause}]
-      ${sortOrder}
-      [${start}...${start + limit}] {
-        _id,
-        name,
-        "slug": slug.current,
-        "image": images[0].asset->url,
-        ${imagesProjection},
-        price,
-        salesPrice,
-        sizes,
-        colors,
-        features,
-        description,
-        featured,
-        soldOut,
-        quantity,
-        rating,
-        buyOneGetOne,  // NEW: Include BOGO field
-        ${categoryProjection}
-        ${brandProjection}
-      }
-    `
-
-    const [products, total] = await Promise.all([
-      sanityClient.fetch(query),
-      sanityClient.fetch(`count(*[${whereClause}])`),
-    ])
+    const [data, total] = await Promise.all([
+      sanityClient.fetch(
+        `*[${filter}] ${listOrder} [${start}...${start + limit}] { ${full} }`,
+        listParams,
+      ),
+      sanityClient.fetch(`count(*[${filter}])`, params),
+    ]);
 
     return NextResponse.json({
       success: true,
-      data: products,
+      data,
       pagination: {
         page,
         limit,
         total,
         hasNextPage: start + limit < total,
       },
-    })
+    });
   } catch (error) {
-    console.error('[/api/product] Error:', error)
+    console.error("[/api/product] Error:", error);
     return NextResponse.json(
-      {
-        success: false,
-        message: 'Fetch failed',
-        error: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 }
-    )
+      { success: false, message: "Fetch failed" },
+      { status: 500 },
+    );
   }
 }

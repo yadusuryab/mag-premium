@@ -19,13 +19,18 @@ export type Product = {
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
 
 export async function getHomeProducts(): Promise<Product[]> {
-  const res = await fetch(
-    `${baseUrl}/api/product/home?home=true`,
-    { cache: "no-store" }
-  );
-  if (!res.ok) return [];
-  const data = await res.json();
-  return data.data || [];
+  try {
+    return await sanityClient.fetch(
+      `*[_type == "product" && featured == true]
+        | order(coalesce(rating, 0) desc, _createdAt desc) [0...8] {
+          _id, name, "slug": slug.current, "image": images[0].asset->url,
+          price, salesPrice, rating, featured, soldOut
+        }`
+    );
+  } catch (error) {
+    console.error("Failed to fetch featured products", error);
+    return [];
+  }
 }
 
 export async function getTrendingProducts(): Promise<Product[]> {
