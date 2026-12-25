@@ -43,7 +43,14 @@ const imageSrc = (p: Product) => `${p.image}?w=900&auto=format`;
 
 function Arrow({ flip = false }: { flip?: boolean }) {
   return (
-    <svg aria-hidden viewBox="0 0 24 24" className={`size-6 ${flip ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2">
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className={`size-6 ${flip ? "rotate-180" : ""}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
       <path d="M4 12h16M14 6l6 6-6 6" />
     </svg>
   );
@@ -51,7 +58,9 @@ function Arrow({ flip = false }: { flip?: boolean }) {
 
 export default function PickYourKick() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
   const [active, setActive] = useState(0);
   const [inView, setInView] = useState(false);
   const [noWebGL, setNoWebGL] = useState(false);
@@ -84,7 +93,7 @@ export default function PickYourKick() {
           observer.disconnect();
         }
       },
-      { threshold: 0.25 }
+      { threshold: 0.25 },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -112,16 +121,22 @@ export default function PickYourKick() {
     >
       <style>{CSS}</style>
 
-      <p className="text-base font-medium sm:text-lg">This week’s heat, on rotation.</p>
+      <p className="text-base font-medium sm:text-lg">
+        This week’s heat, on rotation.
+      </p>
       <h2
         id="pick-your-kick"
         className="mx-auto mt-2 max-w-[9ch] overflow-hidden text-7xl font-black uppercase italic leading-[0.88] tracking-tight [font-stretch:62%] sm:max-w-none sm:text-9xl"
       >
-        <span className={`block px-2 ${inView ? "kick-rise" : "invisible"}`}>Pick your kick.</span>
+        <span className={`block px-2 ${inView ? "kick-rise" : "invisible"}`}>
+          Pick your kick.
+        </span>
       </h2>
 
       {status === "error" ? (
-        <p className="mt-12 text-neutral-600">Couldn’t load the sneakers. Refresh to try again.</p>
+        <p className="mt-12 text-neutral-600">
+          Couldn’t load the sneakers. Refresh to try again.
+        </p>
       ) : (
         <>
           {/* Stage: drag, swipe, or tap a side shoe */}
@@ -150,7 +165,11 @@ export default function PickYourKick() {
 
             {noWebGL && current ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={imageSrc(current)} alt={current.name} className="relative size-full object-contain mix-blend-multiply" />
+              <img
+                src={imageSrc(current)}
+                alt={current.name}
+                className="relative size-full object-contain mix-blend-multiply"
+              />
             ) : (
               <ShoeStage
                 images={products.map(imageSrc)}
@@ -169,17 +188,26 @@ export default function PickYourKick() {
                   <span className="kick-rise block">{current.brand?.name}</span>
                 </p>
                 <h3 className="mt-1 overflow-hidden text-3xl font-extrabold uppercase leading-tight [font-stretch:75%] sm:text-4xl">
-                  <span className="kick-rise block [animation-delay:60ms]">{current.name}</span>
+                  <span className="kick-rise block [animation-delay:60ms]">
+                    {current.name}
+                  </span>
                 </h3>
                 <p className="mt-1 overflow-hidden text-lg font-medium">
-                  <span className="kick-rise block [animation-delay:120ms]">{inr.format(current.salesPrice)}</span>
+                  <span className="kick-rise block [animation-delay:120ms]">
+                    {inr.format(current.salesPrice)}
+                  </span>
                 </p>
               </div>
             )}
           </div>
 
           <div className="mx-auto mt-4 flex max-w-md items-center justify-center gap-3">
-            <button type="button" onClick={() => move(-1)} aria-label="Previous pair" className={arrowClass}>
+            <button
+              type="button"
+              onClick={() => move(-1)}
+              aria-label="Previous pair"
+              className={arrowClass}
+            >
               <Arrow flip />
             </button>
             {current && (
@@ -193,7 +221,12 @@ export default function PickYourKick() {
                 </span>
               </Link>
             )}
-            <button type="button" onClick={() => move(1)} aria-label="Next pair" className={arrowClass}>
+            <button
+              type="button"
+              onClick={() => move(1)}
+              aria-label="Next pair"
+              className={arrowClass}
+            >
               <Arrow />
             </button>
           </div>
