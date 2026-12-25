@@ -2,235 +2,215 @@
 
 import { Archivo } from "next/font/google";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import ShoeStage from "./shoestage";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"] });
-
 const API = "/api/product?featured=true&excludeSoldOut=true&limit=8";
-// Change to your product page route
-const productHref = (slug: string) => `/product/${slug}`;
 
 type Product = {
   _id: string;
   name: string;
-  slug: string;
   image: string | null;
   salesPrice: number;
   brand: { name: string } | null;
 };
 
-const inr = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-});
+const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
-const CSS = `
-@keyframes kick-rise { from { transform: translateY(110%); } to { transform: translateY(0); } }
-@keyframes kick-word { from { opacity: 0; transform: translateX(8%); } to { opacity: 1; transform: translateX(0); } }
-.kick-rise { animation: kick-rise .7s cubic-bezier(.22,1,.36,1) both; }
-.kick-word { animation: kick-word .9s cubic-bezier(.22,1,.36,1) both; }
-@media (prefers-reduced-motion: reduce) {
-  .kick-rise, .kick-word { animation: none; }
-}
-`;
+// Values taken from the reference, by distance from the front (0..3), at 360px width
+const X = [0, 118.8, 189.2, 242];
+const Y = [0, -11.7, -20.5, -24.9];
+const S = [1, 0.6, 0.42, 0.3];
+const O = [1, 0.92, 0.5, 0];
 
-const arrowClass =
-  "grid size-12 shrink-0 place-items-center rounded-full bg-[#e5e5e5] text-[#111] transition duration-300 hover:bg-[#111] hover:text-white active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111] sm:size-14";
-
-const imageSrc = (p: Product) => `${p.image}?w=900&auto=format`;
-
-function Arrow({ flip = false }: { flip?: boolean }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      className={`size-6 ${flip ? "rotate-180" : ""}`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path d="M4 12h16M14 6l6 6-6 6" />
-    </svg>
-  );
-}
+const at = (t: number[], d: number) => {
+  const a = Math.min(Math.floor(d), 3);
+  const b = Math.min(a + 1, 3);
+  return t[a] + (t[b] - t[a]) * Math.min(d - a, 1);
+};
+const mod = (i: number, n: number) => ((i % n) + n) % n;
 
 export default function PickYourKick() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
-    "loading",
-  );
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [active, setActive] = useState(0);
-  const [inView, setInView] = useState(false);
-  const [noWebGL, setNoWebGL] = useState(false);
-  const sectionRef = useRef<HTMLElement>(null);
+  const [shown, setShown] = useState(false);
+
+  const section = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const items = useRef<(HTMLAnchorElement | null)[]>([]);
+  const m = useRef({ pos: 0, v: 0, target: 0, raf: 0, t: 0 });
+  const drag = useRef({ on: false, x: 0, start: 0, lastX: 0, lastT: 0, vel: 0, moved: false });
+  const n = products.length;
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch(API, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error("Request failed");
-        return res.json();
-      })
+    const c = new AbortController();
+    fetch(API, { signal: c.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then(({ data }: { data: Product[] }) => {
         setProducts(data.filter((p) => p.image));
         setStatus("ready");
       })
-      .catch((err) => {
-        if (err.name !== "AbortError") setStatus("error");
-      });
-    return () => controller.abort();
+      .catch(() => !c.signal.aborted && setStatus("error"));
+    return () => c.abort();
   }, []);
 
   useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.25 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    if (!section.current) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setShown(true), { threshold: 0.2 });
+    io.observe(section.current);
+    return () => io.disconnect();
   }, []);
 
-  const count = products.length;
-  const current = products[active];
+  // Writes straight to the DOM, so React never re-renders per frame
+  const paint = useCallback(() => {
+    if (!n || !stage.current) return;
+    const k = Math.min(stage.current.clientWidth, 900) / 360;
+    items.current.slice(0, n).forEach((el, i) => {
+      if (!el) return;
+      let d = mod(i - m.current.pos, n);
+      if (d > n / 2) d -= n;
+      const a = Math.abs(d);
+      el.style.transform = `translate3d(calc(-50% + ${Math.sign(d) * at(X, a) * k}px), calc(-50% + ${at(Y, a) * k}px), 0) scale(${at(S, a)})`;
+      el.style.opacity = String(at(O, a));
+      el.style.zIndex = String(100 - Math.round(a * 20));
+      el.style.pointerEvents = a > 2.5 ? "none" : "auto";
+    });
+  }, [n]);
 
-  const move = (step: number) => {
-    if (count) setActive((i) => (i + step + count) % count);
+  const run = useCallback(() => {
+    const s = m.current;
+    cancelAnimationFrame(s.raf);
+    s.t = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min((now - s.t) / 1000, 0.032);
+      s.t = now;
+      s.v += ((s.target - s.pos) * 120 - s.v * 21) * dt;
+      s.pos += s.v * dt;
+      const done = Math.abs(s.target - s.pos) < 0.001 && Math.abs(s.v) < 0.01;
+      if (done) s.pos = s.target;
+      paint();
+      if (!done) s.raf = requestAnimationFrame(tick);
+    };
+    s.raf = requestAnimationFrame(tick);
+  }, [paint]);
+
+  const go = useCallback(
+    (target: number) => {
+      m.current.target = target;
+      setActive(mod(target, n || 1));
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        m.current.pos = target;
+        paint();
+      } else run();
+    },
+    [n, paint, run]
+  );
+
+  useEffect(() => {
+    paint();
+    window.addEventListener("resize", paint);
+    return () => {
+      window.removeEventListener("resize", paint);
+      cancelAnimationFrame(m.current.raf);
+    };
+  }, [paint]);
+
+  const unit = () => (Math.min(stage.current!.clientWidth, 900) / 360) * X[1];
+
+  const down = (e: React.PointerEvent) => {
+    cancelAnimationFrame(m.current.raf);
+    drag.current = { on: true, x: e.clientX, start: m.current.pos, lastX: e.clientX, lastT: e.timeStamp, vel: 0, moved: false };
+  };
+  const moveDrag = (e: React.PointerEvent) => {
+    const g = drag.current;
+    if (!g.on) return;
+    const dx = e.clientX - g.x;
+    if (!g.moved && Math.abs(dx) < 6) return;
+    if (!g.moved) e.currentTarget.setPointerCapture(e.pointerId);
+    g.moved = true;
+    g.vel = -(e.clientX - g.lastX) / unit() / Math.max((e.timeStamp - g.lastT) / 1000, 0.008);
+    g.lastX = e.clientX;
+    g.lastT = e.timeStamp;
+    m.current.pos = g.start - dx / unit();
+    paint();
+  };
+  const up = () => {
+    const g = drag.current;
+    if (!g.on) return;
+    g.on = false;
+    const flick = Math.max(-2, Math.min(2, g.vel * 0.18));
+    m.current.v = g.moved ? g.vel : 0;
+    go(Math.round(m.current.pos + (g.moved ? flick : 0)));
   };
 
-  if (status === "ready" && !count) return null;
+  const step = (dir: number) => go(m.current.target + dir);
+  const cur = products[active];
+  const rise = `block transition duration-700 ease-[cubic-bezier(.22,1,.36,1)] ${shown ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`;
+  const round = "grid size-14 shrink-0 place-items-center rounded-full border border-black/10 bg-white text-xl transition active:scale-90 hover:border-black";
+
+  if (status === "ready" && !n) return null;
 
   return (
-    <section
-      ref={sectionRef}
-      aria-roledescription="carousel"
-      aria-labelledby="pick-your-kick"
-      onKeyDown={(e) => {
-        if (e.key === "ArrowLeft") move(-1);
-        if (e.key === "ArrowRight") move(1);
-      }}
-      className={`${archivo.className} isolate overflow-hidden bg-[#f5f5f5] px-4 py-16 text-center text-[#111] sm:py-24`}
-    >
-      <style>{CSS}</style>
+    <section ref={section} className={`${archivo.className} overflow-hidden bg-[#fbfaf8] py-16 text-center text-[#1a1a1a]`}>
+      <style>{`@keyframes pyk-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}`}</style>
+      <div className={rise}>This week’s heat, on rotation.</div>
+      <h2 className={`${rise} mt-1 text-5xl font-extrabold tracking-tight delay-75 sm:text-7xl`}>Pick Your Kick.</h2>
 
-      <p className="text-base font-medium sm:text-lg">
-        This week’s heat, on rotation.
-      </p>
-      <h2
-        id="pick-your-kick"
-        className="mx-auto mt-2 max-w-[9ch] overflow-hidden text-7xl font-black uppercase italic leading-[0.88] tracking-tight [font-stretch:62%] sm:max-w-none sm:text-9xl"
+      {status === "error" && <p className="mt-10">Couldn’t load the sneakers. Refresh to try again.</p>}
+
+      <div
+        ref={stage}
+        tabIndex={0}
+        aria-label="Sneaker carousel"
+        onKeyDown={(e) => (e.key === "ArrowLeft" ? step(-1) : e.key === "ArrowRight" && step(1))}
+        onPointerDown={down}
+        onPointerMove={moveDrag}
+        onPointerUp={up}
+        onPointerCancel={up}
+        className={`relative mx-auto h-[82vw] max-h-[30rem] max-w-5xl touch-pan-y select-none transition duration-1000 ${shown ? "scale-100 opacity-100" : "scale-90 opacity-0"}`}
       >
-        <span className={`block px-2 ${inView ? "kick-rise" : "invisible"}`}>
-          Pick your kick.
-        </span>
-      </h2>
-
-      {status === "error" ? (
-        <p className="mt-12 text-neutral-600">
-          Couldn’t load the sneakers. Refresh to try again.
-        </p>
-      ) : (
-        <>
-          {/* Stage: drag, swipe, or tap a side shoe */}
-          <div
-            tabIndex={0}
-            aria-label="Sneakers. Use the left and right arrow keys to browse."
-            className="relative -mx-4 mt-6 h-64 cursor-grab touch-pan-y select-none bg-[#f5f5f5] focus-visible:outline-2 focus-visible:outline-[#111] active:cursor-grabbing sm:h-80 lg:mx-auto lg:h-[26rem] lg:max-w-6xl"
-            style={{ containerType: "inline-size" }}
+        {products.map((p, i) => (
+          <Link
+            key={p._id}
+            ref={(el) => {
+              items.current[i] = el;
+            }}
+            href={`/product/${p._id}`}
+            draggable={false}
+            onClick={(e) => {
+              if (drag.current.moved) return e.preventDefault();
+              if (i !== active) {
+                e.preventDefault();
+                let d = mod(i - active, n);
+                if (d > n / 2) d -= n;
+                go(m.current.target + d);
+              }
+            }}
+            className="absolute left-1/2 top-1/2 w-[82%] max-w-[34rem] opacity-0 will-change-transform"
           >
-            {/* Giant brand name behind the shoe */}
-            {current?.brand && (
-              <div
-                key={current._id}
-                aria-hidden
-                className="kick-word pointer-events-none absolute inset-0 flex items-center justify-center whitespace-nowrap text-[24cqw] font-black uppercase italic leading-none text-black/[0.06] [font-stretch:62%]"
-              >
-                {current.brand.name}
-              </div>
-            )}
+            <span className="absolute inset-x-[8%] -bottom-6 h-12 bg-[radial-gradient(closest-side,rgba(0,0,0,.16),transparent)]" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${p.image}?w=1100&auto=format`} alt={p.name} draggable={false} decoding="async" className="relative w-full" />
+          </Link>
+        ))}
+      </div>
 
-            <div className="absolute left-1/2 top-[76%] h-8 w-2/5 max-w-md -translate-x-1/2 rounded-[50%] bg-black/20 blur-xl" />
-
-            {status === "loading" && (
-              <div className="absolute left-1/2 top-1/2 h-32 w-1/2 max-w-md -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-3xl bg-neutral-200" />
-            )}
-
-            {noWebGL && current ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={imageSrc(current)}
-                alt={current.name}
-                className="relative size-full object-contain mix-blend-multiply"
-              />
-            ) : (
-              <ShoeStage
-                images={products.map(imageSrc)}
-                active={active}
-                revealed={inView}
-                onSelect={setActive}
-                onFail={() => setNoWebGL(true)}
-              />
-            )}
+      {cur && (
+        <div className="px-4">
+          <div key={cur._id} aria-live="polite" className="min-h-28 animate-[pyk-in_.5s_cubic-bezier(.22,1,.36,1)_both]">
+            <span className="font-mono text-xs text-neutral-500">{cur.brand?.name}</span>
+            <b className="mt-1 block text-2xl font-bold tracking-tight sm:text-4xl">{cur.name}</b>
+            <i className="mt-1 block text-lg not-italic">{inr.format(cur.salesPrice)}</i>
           </div>
-
-          <div aria-live="polite" className="min-h-32">
-            {current && (
-              <div key={current._id}>
-                <p className="overflow-hidden text-sm font-semibold text-neutral-500">
-                  <span className="kick-rise block">{current.brand?.name}</span>
-                </p>
-                <h3 className="mt-1 overflow-hidden text-3xl font-extrabold uppercase leading-tight [font-stretch:75%] sm:text-4xl">
-                  <span className="kick-rise block [animation-delay:60ms]">
-                    {current.name}
-                  </span>
-                </h3>
-                <p className="mt-1 overflow-hidden text-lg font-medium">
-                  <span className="kick-rise block [animation-delay:120ms]">
-                    {inr.format(current.salesPrice)}
-                  </span>
-                </p>
-              </div>
-            )}
+          <div className="mx-auto mt-4 flex max-w-md items-center gap-3">
+            <button onClick={() => step(-1)} aria-label="Previous" className={round}>←</button>
+            <Link href={`/product/${cur._id}`} className="flex h-14 flex-1 items-center justify-center rounded-full bg-[#1a1a1a] font-semibold text-white transition active:scale-[0.97]">
+              View this pair
+            </Link>
+            <button onClick={() => step(1)} aria-label="Next" className={round}>→</button>
           </div>
-
-          <div className="mx-auto mt-4 flex max-w-md items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => move(-1)}
-              aria-label="Previous pair"
-              className={arrowClass}
-            >
-              <Arrow flip />
-            </button>
-            {current && (
-              <Link
-                href={productHref(current._id)}
-                className="group/cta flex h-14 flex-1 items-center justify-center gap-3 rounded-full bg-[#111] px-6 font-semibold text-white transition duration-300 hover:bg-neutral-700 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111] sm:h-16 sm:text-lg"
-              >
-                View this pair
-                <span className="transition-transform duration-300 group-hover/cta:translate-x-2">
-                  <Arrow />
-                </span>
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() => move(1)}
-              aria-label="Next pair"
-              className={arrowClass}
-            >
-              <Arrow />
-            </button>
-          </div>
-        </>
+        </div>
       )}
     </section>
   );
