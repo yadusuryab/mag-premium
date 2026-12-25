@@ -184,7 +184,7 @@ export default function PickYourKick() {
             </button>
             {current && (
               <Link
-                href={productHref(current.slug)}
+                href={productHref(current._id)}
                 className="group/cta flex h-14 flex-1 items-center justify-center gap-3 rounded-full bg-[#111] px-6 font-semibold text-white transition duration-300 hover:bg-neutral-700 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111] sm:h-16 sm:text-lg"
               >
                 View this pair
