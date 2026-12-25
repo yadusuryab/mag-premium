@@ -68,6 +68,7 @@ export async function GET(req: NextRequest) {
   if (flag("onSale")) where.push("salesPrice < price");
   if (flag("buyOneGetOne")) where.push("buyOneGetOne == true");
   if (flag("excludeSoldOut")) where.push("soldOut != true");
+  if (flag("unisex")) where.push("unisex == true");
 
   const filter = where.join(" && ");
   const sort = sp.get("sort") ?? "newest";
@@ -79,6 +80,7 @@ export async function GET(req: NextRequest) {
   const shared = `
     _id, name, "slug": slug.current, "image": images[0].asset->url,
     price, salesPrice, rating, featured, soldOut, quantity, buyOneGetOne,
+    "unisex": coalesce(unisex, false),
     "category": category->title,
     "categorySlug": category->slug.current,
     "brand": brand->{ _id, name, "slug": slug.current, "logo": logo.asset->url }

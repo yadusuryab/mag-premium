@@ -16,6 +16,7 @@ import ShopFor from "@/components/sections/shop-for";
 import TrustProfile from "@/components/sections/trust-profile";
 import CelebrityStories from "@/components/sections/celebrity-stories";
 import { ReviewsBento } from "@/components/sections/review-bento";
+import PickYourKick from "@/components/sections/pick";
 export const revalidate = 60;
 export default async function Home() {
   const [homeProducts, trendingProducts] = await Promise.all([
@@ -30,6 +31,7 @@ export default async function Home() {
       {/* <ReviewedBy /> */}
       <ShopFor />
       <CelebrityStories />
+      <PickYourKick/>
       {/* 2 ── Scrolling promo ticker */}
       <ProductsSection
         products={homeProducts}

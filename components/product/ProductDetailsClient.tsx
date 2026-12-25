@@ -1,4 +1,3 @@
-// components/product/ProductDetailsClient.tsx
 "use client";
 
 import { useState, type ReactNode } from "react";
@@ -23,6 +22,7 @@ export interface ProductDetails {
   sizes?: string[] | null;
   colors?: string[] | null;
   features?: string[] | null;
+  unisex?: boolean | null;
 }
 
 // ─── Colours ──────────────────────────────────────────────────────────────────
@@ -153,13 +153,14 @@ export default function ProductDetailsClient({
         {product.name}
       </h1>
 
+      <p className="mt-2 text-sm font-medium text-neutral-500">
+        {product.unisex && "Unisex"}
+      </p>
+
       <div className="mt-4 flex items-center gap-2">
         {product.rating ? (
           <StarRating_Basic value={product.rating} readOnly iconSize={18} />
         ) : null}
-        {/* <a href="#reviews" className={cn("rounded-full text-sm font-medium text-neutral-500 underline underline-offset-4 hover:text-black", focusRing)}>
-          {product.reviewCount ? `${product.reviewCount} reviews` : "Be the first to review"}
-        </a> */}
       </div>
 
       <div className="mt-6">
@@ -275,17 +276,9 @@ export default function ProductDetailsClient({
                 >
                   {s.title}
                   {isOpen ? (
-                    <Minus
-                      className="h-5 w-5"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
+                    <Minus className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   ) : (
-                    <Plus
-                      className="h-5 w-5"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
+                    <Plus className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   )}
                 </button>
               </h2>

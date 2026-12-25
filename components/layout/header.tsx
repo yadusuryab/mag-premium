@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Search, ShoppingBag, Menu, X } from "lucide-react";
-import Brand from "../utils/brand";
+import SplashIntro from "../sections/splash";
 
 const NAV = [
   { name: "Home", href: "/" },
@@ -78,6 +78,8 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
 
   return (
     <>
+      <SplashIntro />
+
       {/* Promo bar */}
       <div className="bg-neutral-100 py-2 text-center text-xs font-medium text-black">
         Free shipping on orders paid online
@@ -97,7 +99,7 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
       >
         <div className="mx-auto flex h-16 max-w-[1440px] items-center px-4 sm:px-8 md:h-[72px]">
           <Link href="/" aria-label="Home" className="flex shrink-0 items-center">
-            <Brand className="h-9 w-auto md:h-11" />
+            <img id="header-logo" src="/mag-logo2.png" alt="MAG" className="h-9 w-auto md:h-11" />
           </Link>
 
           {/* Desktop nav sits right next to the logo — no dead space */}
@@ -190,7 +192,7 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
           className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-8 md:h-[72px]"
         >
           <Link href="/" aria-label="Home" className="hidden shrink-0 md:block">
-            <Brand className="h-11 w-auto" />
+            <img src="/mag-logo2.png" alt="MAG" className="h-11 w-auto" />
           </Link>
           <div className="flex h-11 flex-1 items-center gap-2 rounded-full bg-neutral-100 px-4 md:mx-auto md:max-w-xl">
             <button type="submit" aria-label="Submit search" className="text-black">

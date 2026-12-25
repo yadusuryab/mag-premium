@@ -31,6 +31,7 @@ interface RawProduct {
 const PROJECTION = `{
   _id, name, price, salesPrice, rating, sizes, colors, features,
   quantity, description, soldOut, featured,
+  "unisex": coalesce(unisex, false),
   category->{_id, title},
   images[]{
     _key, alt, title, hotspot,
