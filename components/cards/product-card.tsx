@@ -60,7 +60,7 @@ export default function ProductCard({
           loading="lazy"
           decoding="async"
           draggable={false}
-          className="h-full w-full object-cover transition-transform duration-700 ease-out motion-reduce:transition-none md:group-hover:scale-105"
+          className="h-full w-full object-contain transition-transform duration-700 ease-out motion-reduce:transition-none md:group-hover:scale-105"
         />
       </div>
 
