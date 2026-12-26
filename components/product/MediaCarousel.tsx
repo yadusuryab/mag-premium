@@ -315,7 +315,7 @@ export default function MediaCarousel({
                     alt=""
                     loading="lazy"
                     draggable={false}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain"
                   />
                 )}
                 {item._type === "video" && (
